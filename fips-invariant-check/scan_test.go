@@ -152,6 +152,9 @@ func TestGoFIPSMode(t *testing.T) {
 		{"choice build with second cgr_fips item unknown", with(cgmsft127, "DefaultGODEBUG", "cgr_fips=openssl+geomys,cgr_fips=none,fips140=on"), false},
 		{"choice markers on upstream golang (no microsoft toolset)", []string{"chainguard_cryptographic_module", "openssl+geomys",
 			"chainguard_entropy_source", "openssl+geomys", "DefaultGODEBUG", "fips140=on", "GOFIPS140", "v1.0.0-c2097c7c"}, false},
+		{"choice build whose last fips140 item is off", with(cgmsft127, "DefaultGODEBUG", "cgr_fips=geomys,fips140=on,fips140=off"), false},
+		{"choice build whose last fips140 item is on", with(cgmsft127, "DefaultGODEBUG", "fips140=off,cgr_fips=geomys,fips140=on"), true},
+		{"native build whose last fips140 item is off", with(cg127, "DefaultGODEBUG", "fips140=on,fips140=off"), false},
 		{"plain golang (comment-dedup today)", []string{"CGO_ENABLED", "0"}, false},
 		{"boringcrypto", []string{"GOEXPERIMENT", "boringcrypto", "CGO_ENABLED", "1"}, false},
 	}
@@ -159,6 +162,10 @@ func TestGoFIPSMode(t *testing.T) {
 		if got, note := goFIPSMode(mk(c.kv...)); got != c.fips {
 			t.Errorf("%s: got fips=%v want %v (%s)", c.name, got, c.fips, note)
 		}
+	}
+	// The note names the setting that decides route (C), so a failure report shows it.
+	if _, note := goFIPSMode(mk(cgmsft127...)); !strings.Contains(note, "microsoft_systemcrypto=1") {
+		t.Errorf("route (C) note must name microsoft_systemcrypto, got %q", note)
 	}
 }
 

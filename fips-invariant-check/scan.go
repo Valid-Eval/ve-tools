@@ -896,8 +896,9 @@ var validatedGoFIPS140 = regexp.MustCompile(`^v1\.0\.[0-9]+-`)
 //	    set by the deployment and is not visible here, any more than a run-time fips140=off is.
 //
 // The chainguard_* lines are the toolchain's self-declared build settings, not proof, and a
-// runtime GODEBUG=fips140=off would switch FIPS mode off in a route (A) binary; neither is
-// visible to a build-time scan.
+// runtime GODEBUG=fips140=off would switch FIPS mode off in a route (A) or (C) binary; neither is
+// visible to a build-time scan. Within DefaultGODEBUG itself the last fips140 item is the one Go
+// applies, so only that item is judged.
 func goFIPSMode(bi *buildinfo.BuildInfo) (bool, string) {
 	settings := map[string]string{}
 	var notes []string
@@ -910,13 +911,13 @@ func goFIPSMode(bi *buildinfo.BuildInfo) (bool, string) {
 		}
 	}
 	has := func(key, item string) bool { return slices.Contains(strings.Split(settings[key], ","), item) }
-	native := validatedGoFIPS140.MatchString(settings["GOFIPS140"]) &&
-		(has("DefaultGODEBUG", "fips140=on") || has("DefaultGODEBUG", "fips140=only")) &&
+	fips140 := lastGodebug(settings["DefaultGODEBUG"], "fips140")
+	fipsOn := fips140 == "on" || fips140 == "only"
+	native := validatedGoFIPS140.MatchString(settings["GOFIPS140"]) && fipsOn &&
 		settings["chainguard_cryptographic_module"] == "geomys" &&
 		settings["chainguard_entropy_source"] == "geomys"
 	viaOpenSSL := has("-tags", "requirefips") && has("GOEXPERIMENT", "systemcrypto") && settings["CGO_ENABLED"] == "1"
-	choice := validatedGoFIPS140.MatchString(settings["GOFIPS140"]) &&
-		(has("DefaultGODEBUG", "fips140=on") || has("DefaultGODEBUG", "fips140=only")) &&
+	choice := validatedGoFIPS140.MatchString(settings["GOFIPS140"]) && fipsOn &&
 		settings["microsoft_systemcrypto"] == "1" &&
 		settings["chainguard_cryptographic_module"] == "openssl+geomys" &&
 		settings["chainguard_entropy_source"] == "openssl+geomys" &&
@@ -924,9 +925,24 @@ func goFIPSMode(bi *buildinfo.BuildInfo) (bool, string) {
 	return native || viaOpenSSL || choice, strings.Join(notes, " ")
 }
 
+// lastGodebug returns the value of the last key=value item for key in a GODEBUG-style list, or ""
+// if there is none. Go applies the last item when a key repeats.
+func lastGodebug(godebug, key string) string {
+	v := ""
+	for _, item := range strings.Split(godebug, ",") {
+		if val, ok := strings.CutPrefix(item, key+"="); ok {
+			v = val
+		}
+	}
+	return v
+}
+
 // cgrFIPSValidated reports whether every cgr_fips item in a DefaultGODEBUG value names only the
 // validated modules (route C). No cgr_fips item at all is accepted: the toolchain's default is
-// openssl+geomys, which route C's chainguard_cryptographic_module check already requires.
+// openssl+geomys (Chainguard's go-openssl-fips documentation, as reported to us; the DU keda-fips
+// 2.21.0 binaries record cgr_fips=openssl+geomys), which route C's chainguard_cryptographic_module
+// check already requires. The run-time behaviour of each cgr_fips value described at goFIPSMode is
+// from the same documentation, and was observed on those binaries on 2026-11-24 and 2026-11-30.
 func cgrFIPSValidated(godebug string) bool {
 	for _, item := range strings.Split(godebug, ",") {
 		v, ok := strings.CutPrefix(item, "cgr_fips=")
