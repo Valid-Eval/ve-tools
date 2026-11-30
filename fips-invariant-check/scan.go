@@ -872,7 +872,7 @@ func scanBytes(r io.Reader, chunk, overlap int) (byteFacts, error) {
 var validatedGoFIPS140 = regexp.MustCompile(`^v1\.0\.[0-9]+-`)
 
 // goFIPSMode accepts exactly three routes, matched against real `go version -m` output from DU and
-// upstream toolchains. (A) and (B) were ruled valid on 2026-10-02 (INF-377); (C) on 2026-11-25
+// upstream toolchains. (A) and (B) were ruled valid on 2026-10-02 (INF-377); (C) on 2026-11-24
 // (INF-471), because it chooses at run time between those two validated modules:
 //
 //	(A) Native Go Cryptographic Module (CMVP #5247), Chainguard build (DU go-fips >= 1.27):
