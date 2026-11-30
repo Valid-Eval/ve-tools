@@ -23,6 +23,12 @@ func TestAnalyzeGoCrypto(t *testing.T) {
 	if reason := embeddedReason(r); !strings.Contains(reason, "not a validated FIPS module") {
 		t.Fatalf("a non-FIPS crypto Go binary must fail, got %q", reason)
 	}
+	// The remediation names all three accepted routes.
+	for _, route := range []string{"CMVP #5247", "requirefips + systemcrypto + CGO", "openssl+geomys choice build"} {
+		if reason := embeddedReason(r); !strings.Contains(reason, route) {
+			t.Errorf("the failure message must name route %q, got %q", route, reason)
+		}
+	}
 	r, err = analyze(withoutCrypto, "/usr/bin/tool")
 	if err != nil || r == nil || !r.IsGo || r.GoCrypto {
 		t.Fatalf("crypto-free fixture: want IsGo and !GoCrypto; got %+v %v", r, err)
