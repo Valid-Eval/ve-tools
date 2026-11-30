@@ -17,7 +17,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned to 24.04: on ubuntu-latest (26.04, binutils 2.46) TestAnalyzeDebugFileOfCryptoLibraryPasses
+    # fails. objcopy --only-keep-debug of a -z noseparate-code library there leaves an R+E LOAD
+    # segment with file bytes (headers and notes, no code), which the checker reads as runnable
+    # code. That is a spurious failure, not a hole. Supporting binutils 2.46 is tracked in INF-395;
+    # move back to ubuntu-latest with that fix.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
