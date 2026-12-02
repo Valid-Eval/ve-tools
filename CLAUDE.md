@@ -28,6 +28,7 @@ cd credbridge && go build -o ../build/credbridge .
 - `vetools/` — Python package (click CLI, kubernetes client, PyRSMQ). Requires Python 3.x.
 - `credbridge/` — Go 1.22+ binary for AWS ECR credential bridging in containers
 - `fips-invariant-check/` — Go static binary run as the last step of every VE image build: one OpenSSL core per image, no embedded crypto, optional behavioural probe. Tags `fips-invariant-check/vX.Y.Z`. See its README.
+- `s3-unscannable-inspect/` — Python (stdlib + lazy boto3) operator tool: static, in-memory structural check of PDFs in S3 that GuardDuty tagged `UNSUPPORTED`. Pure analysis module + CLI; tests via `python3 -m unittest discover -s tests`. See its README.
 - `bin/` — kubectl plugins (`kubectl-ve-console`, `kubectl-ve-queue`, `kubectl-ve-queues`, `dockercredrot`)
 - `.github/workflows/credential-rotation-reminder.yml` — Daily credential expiry and compliance-review due-date checks → GH issues + Jira + email
 - `.github/credential-rotations.yml` — Credential inventory with expiry dates and rotation steps (credentials only)
