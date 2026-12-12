@@ -25,7 +25,9 @@ FIELD_PATTERNS = {
 
 # Anything outside these sets is rejected, so a typo (reviewz:, remind_day_before:) fails loudly
 # instead of being ignored and silently falling back to a default.
-TOP_LEVEL_KEYS = ('email_to', 'email_from', 'jira_project')
+TOP_LEVEL_KEYS = ('email_to', 'email_from', 'jira_project', 'jira_issue_type', 'jira_component')
+# Optional per-file Jira classification. Absent means Task with no Component.
+OPTIONAL_TOP_LEVEL_KEYS = ('jira_issue_type', 'jira_component')
 OPTIONAL_ENTRY_KEYS = ('remind_days_before', 'jira_priority', 'notes')
 STRING_OPTIONAL_KEYS = ('jira_priority', 'notes')
 JIRA_PRIORITIES = ('Highest', 'High', 'Medium', 'Low', 'Lowest')
@@ -87,6 +89,10 @@ for config_path, list_key, required_fields, date_field, may_be_empty in SOURCES:
                 else (EMAIL, 'an email address')
             if not re.fullmatch(pattern, value):
                 errors.append(f"{config_path}: '{field}' must be {what} (got '{value}')")
+
+    for field in OPTIONAL_TOP_LEVEL_KEYS:
+        if field in config and (not isinstance(config[field], str) or not config[field].strip()):
+            errors.append(f"{config_path}: '{field}' must be a non-empty string when present")
 
     # --- Per-entry validation ---
     seen_names = set()

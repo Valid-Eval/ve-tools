@@ -335,7 +335,8 @@ async function main() {
       green(r); const [jc, jr] = fetchesTo(r, 'atlassian');
       assert.strictEqual(jc.url, 'https://api.atlassian.com/ex/jira/41847a68-326d-4f78-8ee9-540f646472ec/rest/api/2/issue');
       assert.strictEqual(jc.headers.Authorization, 'Basic ' + Buffer.from('dummy@example.test:dummy-jira-token').toString('base64'));
-      assert.strictEqual(jc.body.fields.issuetype.name, 'Task');
+      assert.strictEqual(jc.body.fields.issuetype.name, 'Task');      // no jira_issue_type on the item
+      assert(!('components' in jc.body.fields), 'no jira_component: the field is omitted');
       assert.strictEqual(jc.body.fields.priority.name, 'Medium');   // the item's own jira_priority, not the default
       assert.strictEqual(jr.body.fields.priority.name, 'High');     // review default
       assert(jc.body.fields.description.includes('# Rotate\n   - sub bullet\n# Update'), jc.body.fields.description);  // numbered lines become wiki items, others pass through
@@ -343,6 +344,11 @@ async function main() {
       assert(jr.body.fields.description.includes('Jira: https://valideval.atlassian.net/browse/INF-382'));
       assert(jc.body.fields.description.endsWith('close this ticket.'));
       assert(jr.body.fields.description.includes('close this ticket.'));
+    }],
+    ['Jira payload: work type and Component come from the item when set', { items: ['review'], itemOverrides: { review: { jira_issue_type: 'Security & Compliance', jira_component: 'Compliance Controls' } } }, r => {
+      green(r); const [jr] = fetchesTo(r, 'atlassian');
+      assert.strictEqual(jr.body.fields.issuetype.name, 'Security & Compliance');
+      assert.deepStrictEqual(jr.body.fields.components, [{ name: 'Compliance Controls' }]);
     }],
     ['SendGrid payload: auth, notes and references present; expired item says how long ago', { items: ['credential', 'review', 'expired'] }, r => {
       green(r); const [ec, er, ex] = fetchesTo(r, 'sendgrid'), [, , jx] = fetchesTo(r, 'atlassian');
