@@ -14,7 +14,7 @@
 const fs = require('fs');
 const assert = require('assert');
 
-const ROUTING = { email_to: 'to@example.test', email_from: 'from@example.test' };
+const ROUTING = { email_to: 'to@example.test', email_from: 'from@example.test', jira_issue_type: 'Task', jira_component: '' };
 const ITEMS = {
   credential: { kind: 'credential', name: 'CRED_A', description: 'Cred desc', date: '2026-10-10', days_left: 8,
     notes: 'a note', jira_priority: 'Medium', steps: '1. Rotate\n   - sub bullet\n2. Update', ...ROUTING, jira_project: 'VEP' },
@@ -335,7 +335,7 @@ async function main() {
       green(r); const [jc, jr] = fetchesTo(r, 'atlassian');
       assert.strictEqual(jc.url, 'https://api.atlassian.com/ex/jira/41847a68-326d-4f78-8ee9-540f646472ec/rest/api/2/issue');
       assert.strictEqual(jc.headers.Authorization, 'Basic ' + Buffer.from('dummy@example.test:dummy-jira-token').toString('base64'));
-      assert.strictEqual(jc.body.fields.issuetype.name, 'Task');      // no jira_issue_type on the item
+      assert.strictEqual(jc.body.fields.issuetype.name, 'Task');      // the default the check script emits
       assert(!('components' in jc.body.fields), 'no jira_component: the field is omitted');
       assert.strictEqual(jc.body.fields.priority.name, 'Medium');   // the item's own jira_priority, not the default
       assert.strictEqual(jr.body.fields.priority.name, 'High');     // review default
