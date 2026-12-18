@@ -125,6 +125,13 @@ class ValidateTests(unittest.TestCase):
         r = Fixture(reviews=REVIEWS + "    jira_priority: High\n").validate()
         self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_jira_classification_must_be_a_non_empty_string(self):
+        for line in ('jira_issue_type: ""', 'jira_component: 3', 'jira_component: [a]'):
+            self.assertRejects(Fixture(reviews=REVIEWS.replace('jira_project: INF\n', f'jira_project: INF\n{line}\n')),
+                               'must be a non-empty string when present')
+        r = Fixture(reviews=REVIEWS.replace('jira_project: INF\n', 'jira_project: INF\njira_component: Compliance Controls\n')).validate()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_compact_date_is_rejected(self):
         self.assertRejects(Fixture(reviews=REVIEWS.replace('"2026-10-20"', '"20261020"')), "not a valid ISO date")
 
@@ -351,7 +358,21 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(item[key], value, key)
         self.assertEqual(set(item), {'name', 'description', 'notes', 'jira_priority', 'remind_days_before',
                                      'compliance_ref', 'jira_ref', 'kind', 'date', 'steps', 'days_left',
-                                     'email_to', 'email_from', 'jira_project'})
+                                     'email_to', 'email_from', 'jira_project', 'jira_issue_type',
+                                     'jira_component'})
+
+    def test_jira_classification_defaults_to_task_without_component(self):
+        r, due = Fixture().check()
+        self.assertEqual((due[0]['jira_issue_type'], due[0]['jira_component']), ('Task', ''))
+
+    def test_jira_classification_comes_from_each_file(self):
+        reviews = REVIEWS.replace('jira_project: INF\n', 'jira_project: INF\njira_issue_type: Security & Compliance\n'
+                                  'jira_component: Compliance Controls\n')
+        r, due = Fixture(creds=CREDS.replace('"2027-01-01"', '"2026-10-10"'), reviews=reviews).check()
+        by = {d['name']: d for d in due}
+        self.assertEqual((by['some-review']['jira_issue_type'], by['some-review']['jira_component']),
+                         ('Security & Compliance', 'Compliance Controls'))
+        self.assertEqual((by['SOME_TOKEN']['jira_issue_type'], by['SOME_TOKEN']['jira_component']), ('Task', ''))
 
     def test_test_credential_bypasses_the_date_check(self):
         r, due = Fixture().check(TEST_CREDENTIAL='TEST_CREDENTIAL')

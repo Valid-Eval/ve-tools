@@ -36,6 +36,8 @@ def routing(kind):
         'email_to': config.get('email_to', ''),
         'email_from': config.get('email_from', ''),
         'jira_project': config.get('jira_project', 'VEP'),
+        'jira_issue_type': config.get('jira_issue_type', 'Task'),
+        'jira_component': config.get('jira_component', ''),
     }
 
 

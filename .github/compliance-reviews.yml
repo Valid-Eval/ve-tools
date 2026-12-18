@@ -26,6 +26,8 @@
 #   remind_days_before: 15        — days before the due date to start reminding
 #   jira_priority: High           — Jira ticket priority
 #   notes: (none)                 — additional context shown in the GitHub issue and email
+# Optional top-level Jira classification for every ticket from this file (defaults: Task, no Component).
+# Values must exist in jira_project: the work type and Component names from the Jira taxonomy.
 # A missing file, an empty or comments-only file, or an empty list (reviews: []) is fine:
 # no reviews are scheduled and credential reminders are unaffected. email_to, email_from and
 # jira_project are required whenever any review is listed.
@@ -33,6 +35,8 @@
 email_to: tools@valideval.com
 email_from: tools@valideval.com
 jira_project: INF
+jira_issue_type: Security & Compliance
+jira_component: Compliance Controls
 
 reviews:
   - name: INF-382-pdf-exporter-renderer-gates
