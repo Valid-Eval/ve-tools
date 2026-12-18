@@ -31,6 +31,7 @@ cd credbridge && go build -o ../build/credbridge .
 - `s3-malware-scan-tools/` — Python (stdlib + lazy boto3) toolset for GuardDuty Malware Protection for S3 operations: `backfill` (retroactive scans, tally, loop runner `scripts/backfill-loop.sh`), `inspect` (static in-memory PDF check for UNSUPPORTED objects), `metrics`. Run as `python3 -m s3_malware_scan_tools <tool>` from its directory (not `-I`); tests `python3 -m unittest discover -s tests`. CI: `.github/workflows/s3-malware-scan-tools.yml`. See its README.
 - `bin/` — kubectl plugins (`kubectl-ve-console`, `kubectl-ve-queue`, `kubectl-ve-queues`, `dockercredrot`)
 - `.github/workflows/credential-rotation-reminder.yml` — Daily credential expiry and compliance-review due-date checks → GH issues + Jira + email
+- `.github/workflows/fork-sync.yml` — Daily fast-forward-only sync of Valid-Eval's public OSS forks (activegraph, neo4j-ruby-driver) to upstream via the CI bot App; fails loudly if a fork's synced branch carries its own commits. The App has no `workflows` permission, so an upstream change to `.github/workflows/*` needs a manual "Sync fork"
 - `.github/credential-rotations.yml` — Credential inventory with expiry dates and rotation steps (credentials only)
 - `.github/compliance-reviews.yml` — Scheduled compliance reviews (e.g. exception re-reviews) with due dates, steps, and links to the ve-compliance record and Jira ticket
 - `scratch/` — Gitignored working directory for local experiments
